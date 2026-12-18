@@ -75,6 +75,7 @@ describe('AgentKnowledgeService', () => {
 	let knowledgeFileCleanupService: Mocked<KnowledgeFileCleanupService>;
 	let collectionCatalogService: Mocked<KnowledgeCollectionCatalogService>;
 	let logger: Mocked<Logger>;
+	let ownFilesService: KnowledgeOwnFilesService;
 	let service: AgentKnowledgeService;
 
 	function makeService(
@@ -82,6 +83,21 @@ describe('AgentKnowledgeService', () => {
 			collectionsFlag: false,
 		}),
 	) {
+		// A real selector: the agent has no private collection, so it uses the mocked `agent_files` service.
+		ownFilesService = new KnowledgeOwnFilesService(
+			knowledgeAvailabilityService,
+			knowledgeFileService,
+			mock(),
+			mock(),
+			mock(),
+			mock(),
+			mock(),
+			mock(),
+			mock(),
+			mock(),
+			mock(),
+		);
+		vi.spyOn(ownFilesService, 'deleteAll').mockResolvedValue();
 		return new AgentKnowledgeService(
 			agentRepository,
 			knowledgeFileService,
@@ -90,17 +106,7 @@ describe('AgentKnowledgeService', () => {
 			projectDeletion,
 			knowledgeFileCleanupService,
 			collectionCatalogService,
-			// A real selector: the agent has no private collection, so it uses the mocked `agent_files` service.
-			new KnowledgeOwnFilesService(
-				knowledgeAvailabilityService,
-				knowledgeFileService,
-				mock(),
-				mock(),
-				mock(),
-				mock(),
-				mock(),
-				mock(),
-			),
+			ownFilesService,
 			logger,
 		);
 	}
@@ -260,10 +266,10 @@ describe('AgentKnowledgeService', () => {
 		},
 	);
 
-	it('deletes all files of the agent through the knowledge module', async () => {
+	it('deletes all own files of the agent through the knowledge module', async () => {
 		await expect(service.deleteAllFilesForAgent(projectId, agentId)).resolves.toBeUndefined();
 
-		expect(knowledgeFileService.deleteAll).toHaveBeenCalledWith(scope);
+		expect(ownFilesService.deleteAll).toHaveBeenCalledWith(scope);
 		expect(knowledgeFileCleanupService.deleteStoredBytes).not.toHaveBeenCalled();
 	});
 
@@ -366,7 +372,7 @@ describe('AgentKnowledgeService', () => {
 		it('deletes stored bytes without the file entity before the agent deletion cascade', async () => {
 			await service.deleteAllFilesForAgent(projectId, agentId);
 
-			expect(knowledgeFileService.deleteAll).not.toHaveBeenCalled();
+			expect(ownFilesService.deleteAll).not.toHaveBeenCalled();
 			expect(knowledgeFileCleanupService.deleteStoredBytes).toHaveBeenCalledWith(scope);
 		});
 
