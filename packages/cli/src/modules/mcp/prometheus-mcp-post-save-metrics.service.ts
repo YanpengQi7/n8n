@@ -1,8 +1,8 @@
 import { EventService } from '@n8n/backend-services';
 import { PrometheusMetricsConfig } from '@n8n/config';
-import type { PrometheusMetricsCollector } from '@n8n/decorators';
+import type { PrometheusClient, PrometheusMetricsCollector } from '@n8n/decorators';
 import { Service } from '@n8n/di';
-import promClient from 'prom-client';
+import type express from 'express';
 
 @Service()
 export class PrometheusMcpPostSaveMetricsService implements PrometheusMetricsCollector {
@@ -15,8 +15,8 @@ export class PrometheusMcpPostSaveMetricsService implements PrometheusMetricsCol
 		return this.config.includeMcpPostSaveMetrics;
 	}
 
-	init() {
-		const postSaveFailuresTotal = new promClient.Counter({
+	init(_app: express.Application, client: PrometheusClient) {
+		const postSaveFailuresTotal = new client.Counter({
 			name: `${this.config.prefix}mcp_post_save_failures_total`,
 			help: 'MCP workflow-builder tool failures that occurred after a successful database write (hooks, telemetry, auto-assign). The client still receives success — these are observability-only.',
 			labelNames: ['tool', 'error_type'],
