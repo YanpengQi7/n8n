@@ -99,6 +99,7 @@ describe('AgentKnowledgeService', () => {
 				mock(),
 				mock(),
 				mock(),
+				mock(),
 			),
 			logger,
 		);
